@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lucasdias.nibble.auth.application.MagicLinkService;
+import com.lucasdias.nibble.auth.application.RefreshTokenService;
 import com.lucasdias.nibble.auth.domain.InvalidLoginException;
 import com.lucasdias.nibble.auth.infrastructure.security.JwtService;
 import com.lucasdias.nibble.common.infrastructure.config.SecurityConfig;
@@ -25,6 +26,7 @@ class AuthControllerTest {
     private static final String EMAIL = "lucas@email.com";
     private static final String CODE = "123123";
     private static final String JWT = "fake-jwt";
+    private static final String REFRESH_TOKEN = "refresh-token";
 
     @Autowired
     private MockMvc mockMvc;
@@ -35,6 +37,9 @@ class AuthControllerTest {
     @MockitoBean
     private JwtService jwtService;
 
+    @MockitoBean
+    private RefreshTokenService refreshTokenService;
+
     @Test
     void verifyCode_returns401WhenCodeIsWrong() throws Exception {
         when(magicLinkService.verifyCode(EMAIL, CODE)).thenThrow(InvalidLoginException.class);
@@ -44,6 +49,19 @@ class AuthControllerTest {
                         .content("""
                                 { "email": "%s", "code": "%s" }
                                 """.formatted(EMAIL, CODE)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_LOGIN"));
+    }
+
+    @Test
+    void refresh_returns401WhenTokenIsInvalid() throws Exception {
+        when(refreshTokenService.consumeRefreshToken(REFRESH_TOKEN)).thenThrow(InvalidLoginException.class);
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "refreshToken": "%s" }
+                                """.formatted(REFRESH_TOKEN)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_LOGIN"));
     }
