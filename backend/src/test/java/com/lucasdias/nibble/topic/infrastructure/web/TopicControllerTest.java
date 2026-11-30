@@ -7,7 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.lucasdias.nibble.auth.infrastructure.security.JwtService;
 import com.lucasdias.nibble.common.infrastructure.config.SecurityConfig;
-import com.lucasdias.nibble.topic.domain.LlmClient;
+import com.lucasdias.nibble.topic.application.TopicService;
+import com.lucasdias.nibble.topic.domain.Topic;
+import com.lucasdias.nibble.user.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -22,6 +24,8 @@ class TopicControllerTest {
     private static final String JWT = "fake-jwt";
     private static final String API_KEY = "sk-test";
     private static final String TITLE = "Kotlin";
+    private static final String EMAIL = "lucas@email.com";
+    private static final String LANGUAGE = "en";
 
     @Autowired
     private MockMvc mockMvc;
@@ -30,7 +34,7 @@ class TopicControllerTest {
     private JwtService jwtService;
 
     @MockitoBean
-    private LlmClient llmClient;
+    private TopicService topicService;
 
     @Test
     void create_returns401WithoutJwt() throws Exception {
@@ -42,12 +46,16 @@ class TopicControllerTest {
                                 """.formatted(TITLE)))
                 .andExpect(status().isUnauthorized());
 
-        verify(llmClient, never()).generate(anyString(), anyString(), anyString());
+        verify(topicService, never()).findOrGenerateTopic(anyLong(), anyString(), anyString(), anyString());
     }
 
     @Test
-    void create_returnsAcceptedWithValidJwt() throws Exception {
+    void create_returnsCreatedWithValidJwt() throws Exception {
         when(jwtService.parseUserId(JWT)).thenReturn(1L);
+
+        Topic topic = new Topic(new User(EMAIL), TITLE, LANGUAGE);
+
+        when(topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY)).thenReturn(topic);
 
         mockMvc.perform(post("/topics")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -56,8 +64,8 @@ class TopicControllerTest {
                         .content("""
                                 { "title": "%s" }
                                 """.formatted(TITLE)))
-                .andExpect(status().isAccepted());
+                .andExpect(status().isCreated());
 
-        verify(llmClient).generate(TITLE, "en", API_KEY);
+        verify(topicService).findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY);
     }
 }

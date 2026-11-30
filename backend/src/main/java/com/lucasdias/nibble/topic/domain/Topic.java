@@ -44,4 +44,14 @@ public class Topic {
         this.title = title;
         this.language = language;
     }
+
+    public void addCard(String title, String content) {
+        Card card = new Card(this, title, cards.size(), content);
+        cards.add(card);
+    }
+
+    public void addQuestion(String statement, List<String> options, int correctOption, String explanation) {
+        Question question = new Question(this, questions.size(), statement, explanation, correctOption, options);
+        questions.add(question);
+    }
 }
