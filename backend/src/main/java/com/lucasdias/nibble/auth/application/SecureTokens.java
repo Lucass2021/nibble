@@ -9,8 +9,10 @@ import java.util.HexFormat;
 
 public final class SecureTokens {
     private static final int TOKEN_BYTES = 32;
+    private static final int CODE_BOUND = 1_000_000;
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    // Utility class: only static methods, so it must not be instantiated
     private SecureTokens() {}
 
     public static String generate() {
@@ -19,6 +21,11 @@ public final class SecureTokens {
 
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         return token;
+    }
+
+    public static String generateCode() {
+        int number = RANDOM.nextInt(CODE_BOUND);
+        return String.format("%06d", number);
     }
 
     public static String sha256(String value) {

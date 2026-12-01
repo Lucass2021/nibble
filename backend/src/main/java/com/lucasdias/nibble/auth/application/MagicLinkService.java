@@ -3,7 +3,6 @@ package com.lucasdias.nibble.auth.application;
 import com.lucasdias.nibble.auth.domain.*;
 import com.lucasdias.nibble.user.domain.User;
 import com.lucasdias.nibble.user.domain.UserRepository;
-import java.security.SecureRandom;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -12,11 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class MagicLinkService {
-    private static final int CODE_BOUND = 1_000_000;
     private static final int MAX_ATTEMPTS = 5;
     private static final int MAX_LINK_REQUESTS = 3;
-
-    private final SecureRandom random = new SecureRandom();
 
     private final UserRepository userRepository;
     private final LoginTokenRepository loginTokenRepository;
@@ -34,7 +30,7 @@ public class MagicLinkService {
 
         String token = SecureTokens.generate();
 
-        String code = String.format("%06d", random.nextInt(CODE_BOUND));
+        String code = SecureTokens.generateCode();
         Instant expiresAt = Instant.now().plus(properties.expiration());
 
         LoginToken loginToken = new LoginToken(user, SecureTokens.sha256(token), SecureTokens.sha256(code), expiresAt);

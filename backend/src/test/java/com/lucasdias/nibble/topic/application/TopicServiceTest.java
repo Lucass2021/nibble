@@ -5,13 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-import com.lucasdias.nibble.topic.domain.GeneratedCard;
-import com.lucasdias.nibble.topic.domain.GeneratedQuestion;
-import com.lucasdias.nibble.topic.domain.GeneratedTopic;
-import com.lucasdias.nibble.topic.domain.LlmClient;
-import com.lucasdias.nibble.topic.domain.Question;
-import com.lucasdias.nibble.topic.domain.Topic;
-import com.lucasdias.nibble.topic.domain.TopicRepository;
+import com.lucasdias.nibble.topic.domain.*;
 import com.lucasdias.nibble.user.domain.User;
 import com.lucasdias.nibble.user.domain.UserRepository;
 import java.util.List;
