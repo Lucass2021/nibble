@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -42,6 +43,12 @@ public class TopicService {
             topic.addQuestion(question.statement(), shuffledOptions, correctIndex, question.explanation());
         }
 
-        return topicRepository.save(topic);
+        try {
+            return topicRepository.save(topic);
+        } catch (DataIntegrityViolationException error) {
+            return topicRepository
+                    .findByUserAndTitleIgnoreCaseAndLanguage(user, title, language)
+                    .orElseThrow(() -> error);
+        }
     }
 }
