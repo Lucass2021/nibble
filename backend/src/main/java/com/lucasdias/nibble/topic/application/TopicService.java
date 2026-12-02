@@ -2,6 +2,7 @@ package com.lucasdias.nibble.topic.application;
 
 import com.lucasdias.nibble.topic.domain.*;
 import com.lucasdias.nibble.user.domain.User;
+import com.lucasdias.nibble.user.domain.UserNotFoundException;
 import com.lucasdias.nibble.user.domain.UserRepository;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,7 +19,7 @@ public class TopicService {
     private final LlmClient llmClient;
 
     public Topic findOrGenerateTopic(Long userId, String title, String language, String apiKey) {
-        User user = userRepository.findById(userId).orElseThrow();
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException());
 
         return topicRepository
                 .findByUserAndTitleIgnoreCaseAndLanguage(user, title, language)

@@ -5,6 +5,7 @@ import com.lucasdias.nibble.auth.domain.TooManyLoginRequestsException;
 import com.lucasdias.nibble.topic.domain.InvalidLlmKeyException;
 import com.lucasdias.nibble.topic.domain.LlmResponseException;
 import com.lucasdias.nibble.topic.domain.LlmUnavailableException;
+import com.lucasdias.nibble.user.domain.UserNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -49,6 +50,13 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.GATEWAY_TIMEOUT, error.getMessage());
         problem.setProperty("code", "LLM_UNAVAILABLE");
         log.error("LLM call failed", error);
+        return problem;
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ProblemDetail handleUserNotFound(UserNotFoundException error) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, error.getMessage());
+        problem.setProperty("code", "USER_NOT_FOUND");
         return problem;
     }
 }

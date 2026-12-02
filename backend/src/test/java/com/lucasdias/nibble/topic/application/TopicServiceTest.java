@@ -1,12 +1,12 @@
 package com.lucasdias.nibble.topic.application;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import com.lucasdias.nibble.topic.domain.*;
 import com.lucasdias.nibble.user.domain.User;
+import com.lucasdias.nibble.user.domain.UserNotFoundException;
 import com.lucasdias.nibble.user.domain.UserRepository;
 import java.util.List;
 import java.util.Optional;
@@ -107,5 +107,14 @@ class TopicServiceTest {
         Topic result = topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY);
 
         assertSame(existingTopic, result);
+    }
+
+    @Test
+    void findOrGenerateTopic_throwsWhenUserDoesNotExist() {
+        when(userRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(UserNotFoundException.class, () -> topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY));
+
+        verify(llmClient, never()).generate(anyString(), anyString(), anyString());
     }
 }
