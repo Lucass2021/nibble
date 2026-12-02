@@ -1,0 +1,21 @@
+.dark-mode {
+    --scalar-color-1: #f7f8f8;
+    --scalar-color-2: #b4bcd0;
+    --scalar-color-3: #b4bcd099;
+    --scalar-color-accent: #7070ff;
+    --scalar-background-1: #000212;
+    --scalar-background-2: #0d0f1e;
+    --scalar-background-3: #232533;
+    --scalar-background-accent: #7070ff1f;
+    --scalar-border-color: #313245;
+    --scalar-sidebar-background-1: #000212;
+    --scalar-sidebar-item-hover-background: #0d0f1e;
+    --scalar-sidebar-item-active-background: #0d0f1e;
+    --scalar-sidebar-search-background: #0d0f1e;
+    --scalar-sidebar-border-color: #313245;
+}
+
+.dark-mode .scalar-app main {
+    background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(120, 119, 198, 0.25), transparent),
+    var(--scalar-background-1);
+}
