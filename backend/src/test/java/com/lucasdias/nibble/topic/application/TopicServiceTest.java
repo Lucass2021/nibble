@@ -38,6 +38,9 @@ class TopicServiceTest {
     @InjectMocks
     private TopicService topicService;
 
+    @Mock
+    private TopicReader topicReader;
+
     private User user;
 
     @BeforeEach
@@ -51,8 +54,7 @@ class TopicServiceTest {
 
         Topic savedTopic = new Topic(user, TITLE, LANGUAGE);
 
-        when(topicRepository.findByUserAndTitleIgnoreCaseAndLanguage(user, TITLE, LANGUAGE))
-                .thenReturn(Optional.of(savedTopic));
+        when(topicReader.findWithContent(user, TITLE, LANGUAGE)).thenReturn(Optional.of(savedTopic));
 
         Topic result = topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY);
 
@@ -63,8 +65,7 @@ class TopicServiceTest {
     @Test
     void findOrGenerateTopic_generatesAndSavesWhenTopicDoesNotExist() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(topicRepository.findByUserAndTitleIgnoreCaseAndLanguage(user, TITLE, LANGUAGE))
-                .thenReturn(Optional.empty());
+        when(topicReader.findWithContent(user, TITLE, LANGUAGE)).thenReturn(Optional.empty());
 
         GeneratedTopic generatedTopic = new GeneratedTopic(
                 List.of(new GeneratedCard("What is val?", "A read-only variable.")),
@@ -90,7 +91,7 @@ class TopicServiceTest {
     void findOrGenerateTopic_returnsExistingTopicWhenSaveIsRejected() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         Topic existingTopic = new Topic(user, TITLE, LANGUAGE);
-        when(topicRepository.findByUserAndTitleIgnoreCaseAndLanguage(user, TITLE, LANGUAGE))
+        when(topicReader.findWithContent(user, TITLE, LANGUAGE))
                 .thenReturn(Optional.empty(), Optional.of(existingTopic));
 
         GeneratedTopic generatedTopic = new GeneratedTopic(

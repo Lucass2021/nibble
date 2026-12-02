@@ -17,12 +17,13 @@ public class TopicService {
     private final TopicRepository topicRepository;
     private final UserRepository userRepository;
     private final LlmClient llmClient;
+    private final TopicReader topicReader;
 
     public Topic findOrGenerateTopic(Long userId, String title, String language, String apiKey) {
         User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException());
 
-        return topicRepository
-                .findByUserAndTitleIgnoreCaseAndLanguage(user, title, language)
+        return topicReader
+                .findWithContent(user, title, language)
                 .orElseGet(() -> generateAndSaveTopic(user, title, language, apiKey));
     }
 
@@ -47,9 +48,7 @@ public class TopicService {
         try {
             return topicRepository.save(topic);
         } catch (DataIntegrityViolationException error) {
-            return topicRepository
-                    .findByUserAndTitleIgnoreCaseAndLanguage(user, title, language)
-                    .orElseThrow(() -> error);
+            return topicReader.findWithContent(user, title, language).orElseThrow(() -> error);
         }
     }
 }
