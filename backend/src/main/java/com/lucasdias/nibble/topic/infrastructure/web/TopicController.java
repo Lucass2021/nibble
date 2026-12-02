@@ -4,6 +4,7 @@ import com.lucasdias.nibble.topic.application.TopicService;
 import com.lucasdias.nibble.topic.infrastructure.web.dto.CreateTopicRequest;
 import com.lucasdias.nibble.topic.infrastructure.web.dto.TopicResponse;
 import jakarta.validation.Valid;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,9 +20,10 @@ public class TopicController {
     public TopicResponse create(
             @AuthenticationPrincipal Long userId,
             @RequestHeader("X-OpenRouter-Key") String apiKey,
-            @RequestHeader(value = "Accept-Language", defaultValue = "en") String language,
+            Locale locale,
             @Valid @RequestBody CreateTopicRequest request) {
 
-        return TopicResponse.from(topicService.findOrGenerateTopic(userId, request.title(), language, apiKey));
+        return TopicResponse.from(
+                topicService.findOrGenerateTopic(userId, request.title(), locale.toLanguageTag(), apiKey));
     }
 }
