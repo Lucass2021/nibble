@@ -3,6 +3,7 @@ package com.lucasdias.nibble.topic.infrastructure.web;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lucasdias.nibble.auth.infrastructure.security.JwtService;
@@ -85,6 +86,22 @@ class TopicControllerTest {
                                 { "title": "%s" }
                                 """.formatted(longTitle)))
                 .andExpect(status().isBadRequest());
+
+        verify(topicService, never()).findOrGenerateTopic(anyLong(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void create_returns400WhenApiKeyIsMissing() throws Exception {
+        when(jwtService.parseUserId(JWT)).thenReturn(1L);
+
+        mockMvc.perform(post("/topics")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + JWT)
+                        .content("""
+                                { "title": "%s" }
+                                """.formatted(TITLE)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MISSING_HEADER"));
 
         verify(topicService, never()).findOrGenerateTopic(anyLong(), anyString(), anyString(), anyString());
     }

@@ -73,7 +73,20 @@ class AuthControllerTest {
                         .content("""
                                 { "email": "%s", "code": "1234567" }
                                 """.formatted(EMAIL)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("code"));
+
+        verify(magicLinkService, never()).verifyCode(anyString(), anyString());
+    }
+
+    @Test
+    void verifyCode_returns400WhenJsonIsBroken() throws Exception {
+        mockMvc.perform(post("/auth/verify-code")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_JSON"));
 
         verify(magicLinkService, never()).verifyCode(anyString(), anyString());
     }

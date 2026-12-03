@@ -6,15 +6,53 @@ import com.lucasdias.nibble.topic.domain.InvalidLlmKeyException;
 import com.lucasdias.nibble.topic.domain.LlmResponseException;
 import com.lucasdias.nibble.topic.domain.LlmUnavailableException;
 import com.lucasdias.nibble.user.domain.UserNotFoundException;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
+import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
 @Slf4j
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    record InvalidField(String field, String message) {}
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException error, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        List<InvalidField> errors = error.getFieldErrors().stream()
+                .map(field -> new InvalidField(field.getField(), field.getDefaultMessage()))
+                .toList();
+
+        ProblemDetail problem = error.getBody();
+        problem.setProperty("code", "VALIDATION_ERROR");
+        problem.setProperty("errors", errors);
+        return handleExceptionInternal(error, problem, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleServletRequestBindingException(
+            ServletRequestBindingException error, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+
+        ProblemDetail problem = error.getBody();
+        problem.setProperty("code", "MISSING_HEADER");
+        return handleExceptionInternal(error, problem, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException error, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Failed to read request");
+        problem.setProperty("code", "INVALID_JSON");
+        return handleExceptionInternal(error, problem, headers, status, request);
+    }
 
     @ExceptionHandler(InvalidLoginException.class)
     public ProblemDetail handleInvalidLogin(InvalidLoginException error) {
