@@ -1,10 +1,9 @@
 package com.lucasdias.nibble.auth.infrastructure.web;
 
+import com.lucasdias.nibble.auth.application.AuthService;
 import com.lucasdias.nibble.auth.application.MagicLinkService;
 import com.lucasdias.nibble.auth.application.RefreshTokenService;
-import com.lucasdias.nibble.auth.infrastructure.security.JwtService;
 import com.lucasdias.nibble.auth.infrastructure.web.dto.*;
-import com.lucasdias.nibble.user.domain.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final MagicLinkService magicLinkService;
-    private final JwtService jwtService;
+    private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
 
     @PostMapping("/magic-link")
@@ -38,10 +37,7 @@ public class AuthController {
             summary = "Log in with magic link",
             description = "Exchanges the token from the email link for an access token and a refresh token.")
     public AuthResponse verifyToken(@Valid @RequestBody VerifyTokenRequest request) {
-        User user = magicLinkService.verifyToken(request.token());
-        String jwt = jwtService.generate(user);
-        String refreshToken = refreshTokenService.createRefreshToken(user);
-        return new AuthResponse(jwt, refreshToken);
+        return authService.verifyToken(request.token());
     }
 
     @PostMapping("/verify-code")
@@ -49,10 +45,7 @@ public class AuthController {
             summary = "Log in with code",
             description = "Exchanges the 6-digit code from the email for an access token and a refresh token.")
     public AuthResponse verifyCode(@Valid @RequestBody VerifyCodeRequest request) {
-        User user = magicLinkService.verifyCode(request.email(), request.code());
-        String jwt = jwtService.generate(user);
-        String refreshToken = refreshTokenService.createRefreshToken(user);
-        return new AuthResponse(jwt, refreshToken);
+        return authService.verifyCode(request.email(), request.code());
     }
 
     @PostMapping("/refresh")
@@ -60,10 +53,7 @@ public class AuthController {
             summary = "Refresh tokens",
             description = "Exchanges a valid refresh token for a new pair. The old refresh token stops working.")
     public AuthResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
-        User user = refreshTokenService.consumeRefreshToken(request.refreshToken());
-        String jwt = jwtService.generate(user);
-        String refreshToken = refreshTokenService.createRefreshToken(user);
-        return new AuthResponse(jwt, refreshToken);
+        return authService.refresh(request.refreshToken());
     }
 
     @PostMapping("/logout")

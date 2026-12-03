@@ -6,12 +6,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.lucasdias.nibble.auth.application.AuthService;
 import com.lucasdias.nibble.auth.application.MagicLinkService;
 import com.lucasdias.nibble.auth.application.RefreshTokenService;
 import com.lucasdias.nibble.auth.domain.InvalidLoginException;
 import com.lucasdias.nibble.auth.infrastructure.security.JwtService;
+import com.lucasdias.nibble.auth.infrastructure.web.dto.AuthResponse;
 import com.lucasdias.nibble.common.infrastructure.config.SecurityConfig;
-import com.lucasdias.nibble.user.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -32,6 +33,9 @@ class AuthControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
+    private AuthService authService;
+
+    @MockitoBean
     private MagicLinkService magicLinkService;
 
     @MockitoBean
@@ -42,7 +46,7 @@ class AuthControllerTest {
 
     @Test
     void verifyCode_returns401WhenCodeIsWrong() throws Exception {
-        when(magicLinkService.verifyCode(EMAIL, CODE)).thenThrow(InvalidLoginException.class);
+        when(authService.verifyCode(EMAIL, CODE)).thenThrow(InvalidLoginException.class);
 
         mockMvc.perform(post("/auth/verify-code")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -55,7 +59,7 @@ class AuthControllerTest {
 
     @Test
     void refresh_returns401WhenTokenIsInvalid() throws Exception {
-        when(refreshTokenService.consumeRefreshToken(REFRESH_TOKEN)).thenThrow(InvalidLoginException.class);
+        when(authService.refresh(REFRESH_TOKEN)).thenThrow(InvalidLoginException.class);
 
         mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -77,7 +81,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.errors[0].field").value("code"));
 
-        verify(magicLinkService, never()).verifyCode(anyString(), anyString());
+        verify(authService, never()).verifyCode(anyString(), anyString());
     }
 
     @Test
@@ -88,15 +92,12 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_JSON"));
 
-        verify(magicLinkService, never()).verifyCode(anyString(), anyString());
+        verify(authService, never()).verifyCode(anyString(), anyString());
     }
 
     @Test
     void verifyCode_returnsJwtWhenCodeIsRight() throws Exception {
-        User user = new User(EMAIL);
-
-        when(magicLinkService.verifyCode(EMAIL, CODE)).thenReturn(user);
-        when(jwtService.generate(user)).thenReturn(JWT);
+        when(authService.verifyCode(EMAIL, CODE)).thenReturn(new AuthResponse(JWT, REFRESH_TOKEN));
 
         mockMvc.perform(post("/auth/verify-code")
                         .contentType(MediaType.APPLICATION_JSON)
