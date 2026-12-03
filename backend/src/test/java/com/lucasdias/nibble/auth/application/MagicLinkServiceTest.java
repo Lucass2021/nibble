@@ -97,6 +97,18 @@ class MagicLinkServiceTest {
     }
 
     @Test
+    void verifyCode_findsUserWhenEmailIsUppercase() {
+        LoginToken loginToken =
+                new LoginToken(user, "token-hash", CODE_HASH, Instant.now().plus(Duration.ofMinutes(15)));
+
+        when(loginTokenRepository.findFirstByUserOrderByIdDesc(user)).thenReturn(Optional.of(loginToken));
+
+        User result = magicLinkService.verifyCode(EMAIL.toUpperCase(), CODE);
+
+        assertEquals(user, result);
+    }
+
+    @Test
     void verifyCode_throwsWhenTokenIsExpired() {
         LoginToken loginToken =
                 new LoginToken(user, "token-hash", CODE_HASH, Instant.now().minus(Duration.ofMinutes(15)));

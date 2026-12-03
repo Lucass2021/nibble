@@ -20,7 +20,8 @@ public class MagicLinkService {
     private final EmailSender emailSender;
 
     public void requestLink(String email) {
-        User user = userRepository.findByEmail(email).orElseGet(() -> userRepository.save(new User(email)));
+        String userEmail = email.toLowerCase();
+        User user = userRepository.findByEmail(userEmail).orElseGet(() -> userRepository.save(new User(userEmail)));
 
         long activeTokenCount = loginTokenRepository.countByUserAndExpiresAtAfter(user, Instant.now());
 
@@ -50,7 +51,8 @@ public class MagicLinkService {
 
     @Transactional(noRollbackFor = InvalidLoginException.class)
     public User verifyCode(String email, String code) {
-        User user = userRepository.findByEmail(email).orElseThrow(() -> new InvalidLoginException());
+        String userEmail = email.toLowerCase();
+        User user = userRepository.findByEmail(userEmail).orElseThrow(() -> new InvalidLoginException());
 
         LoginToken loginToken =
                 loginTokenRepository.findFirstByUserOrderByIdDesc(user).orElseThrow(() -> new InvalidLoginException());
