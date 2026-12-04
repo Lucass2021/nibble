@@ -43,6 +43,24 @@ class LoginTokenRepositoryTest {
     }
 
     @Test
+    void deleteByExpiresAtBefore_keepsValidTokens() {
+        User user = userRepository.save(new User(EMAIL));
+
+        loginTokenRepository.save(
+                new LoginToken(user, "token-hash-1", CODE_HASH, Instant.now().plus(Duration.ofMinutes(15))));
+
+        loginTokenRepository.save(
+                new LoginToken(user, "token-hash-2", CODE_HASH, Instant.now().plus(Duration.ofMinutes(15))));
+
+        loginTokenRepository.save(
+                new LoginToken(user, "token-hash-3", CODE_HASH, Instant.now().minus(Duration.ofMinutes(15))));
+
+        loginTokenRepository.deleteByExpiresAtBefore(Instant.now());
+
+        assertEquals(2, loginTokenRepository.count());
+    }
+
+    @Test
     void findFirstByUserOrderByIdDesc_returnsNewestToken() {
         User user = userRepository.save(new User(EMAIL));
 

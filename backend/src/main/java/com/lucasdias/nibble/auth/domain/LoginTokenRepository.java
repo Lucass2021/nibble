@@ -15,4 +15,6 @@ public interface LoginTokenRepository extends JpaRepository<LoginToken, Long> {
     Optional<LoginToken> findFirstByUserOrderByIdDesc(User user);
 
     long countByUserAndExpiresAtAfter(User user, Instant now);
+
+    void deleteByExpiresAtBefore(Instant now);
 }
