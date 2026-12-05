@@ -11,6 +11,7 @@ import com.lucasdias.nibble.services.email.EmailService;
 import com.lucasdias.nibble.utils.SecureTokenUtils;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,8 +28,7 @@ public class MagicLinkService {
 
     public void requestLink(String email) {
         String userEmail = email.toLowerCase();
-        UserEntity user =
-                userRepository.findByEmail(userEmail).orElseGet(() -> userRepository.save(new UserEntity(userEmail)));
+        UserEntity user = userRepository.findByEmail(userEmail).orElseGet(() -> createUser(userEmail));
 
         long activeTokenCount = loginTokenRepository.countByUserAndExpiresAtAfter(user, Instant.now());
 
@@ -89,5 +89,13 @@ public class MagicLinkService {
         loginToken.markUsed();
 
         return loginToken.getUser();
+    }
+
+    private UserEntity createUser(String email) {
+        try {
+            return userRepository.save(new UserEntity(email));
+        } catch (DataIntegrityViolationException error) {
+            return userRepository.findByEmail(email).orElseThrow(() -> error);
+        }
     }
 }
