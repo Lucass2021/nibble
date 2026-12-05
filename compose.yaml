@@ -9,6 +9,7 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/postgres-init.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nibble -d nibble"]
       interval: 5s
