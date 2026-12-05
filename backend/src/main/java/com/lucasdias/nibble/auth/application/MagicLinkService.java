@@ -40,7 +40,7 @@ public class MagicLinkService {
         emailSender.sendLoginEmail(email, token, code);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = InvalidLoginException.class)
     public User verifyToken(String token) {
         LoginToken loginToken = loginTokenRepository
                 .findByTokenHash(SecureTokens.sha256(token))
