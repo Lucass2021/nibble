@@ -28,7 +28,6 @@ public class LoginTokenEntity {
     @Column(nullable = false)
     private Instant expiresAt;
 
-    @Column()
     private Instant usedAt;
 
     @Column(nullable = false)

@@ -25,7 +25,6 @@ public class RefreshTokenEntity {
     @Column(nullable = false)
     private Instant expiresAt;
 
-    @Column()
     private Instant revokedAt;
 
     public RefreshTokenEntity(UserEntity user, String tokenHash, Instant expiresAt) {
