@@ -1,7 +1,3 @@
-spring:
-  jpa:
-    show-sql: true
-
 springdoc:
   api-docs:
     enabled: true
@@ -10,3 +6,10 @@ springdoc:
 
 scalar:
   enabled: true
+
+logging:
+  structured:
+    format:
+      console: ""
+  level:
+    org.hibernate.SQL: debug

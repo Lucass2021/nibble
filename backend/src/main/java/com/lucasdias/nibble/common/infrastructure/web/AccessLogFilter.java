@@ -5,7 +5,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.boot.ansi.AnsiColor;
 import org.springframework.boot.ansi.AnsiOutput;
 import org.springframework.core.Ordered;
@@ -22,6 +24,12 @@ public class AccessLogFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         long start = System.nanoTime();
+
+        String requestId = UUID.randomUUID().toString();
+        MDC.clear();
+        MDC.put("requestId", requestId);
+        response.setHeader("X-Request-Id", requestId);
+
         try {
             filterChain.doFilter(request, response);
         } finally {

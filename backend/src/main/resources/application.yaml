@@ -67,5 +67,8 @@ management:
       show-details: ${HEALTH_DETAILS:never}
 
 logging:
+  structured:
+    format:
+      console: ecs
   pattern:
-    console: "%clr(%d{dd/MM/yyyy HH:mm:ss}){faint} %clr(%5p) %clr(%-20.20logger{0}){cyan} %m%n"
+    console: "%clr(%d{dd/MM/yyyy HH:mm:ss}){faint} %clr(%5p) %clr(%-20.20logger{0}){cyan} %clr([requestId=%.-8X{requestId:--} userId=%X{userId:--}]){faint} %m%n"

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -31,6 +32,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (header != null && header.startsWith(BEARER_PREFIX)) {
                 String jwt = header.substring(BEARER_PREFIX.length());
                 Long userId = jwtService.parseUserId(jwt);
+                MDC.put("userId", userId.toString());
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(userId, null, List.of());
