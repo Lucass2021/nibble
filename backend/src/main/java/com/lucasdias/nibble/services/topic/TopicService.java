@@ -3,9 +3,13 @@ package com.lucasdias.nibble.services.topic;
 import com.lucasdias.nibble.dtos.llm.GeneratedCardDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedQuestionDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedTopicDTO;
+import com.lucasdias.nibble.dtos.response.AnswerResponseDTO;
+import com.lucasdias.nibble.entities.QuestionEntity;
 import com.lucasdias.nibble.entities.TopicEntity;
 import com.lucasdias.nibble.entities.UserEntity;
+import com.lucasdias.nibble.exceptions.QuestionNotFoundException;
 import com.lucasdias.nibble.exceptions.UserNotFoundException;
+import com.lucasdias.nibble.repositories.QuestionRepository;
 import com.lucasdias.nibble.repositories.TopicRepository;
 import com.lucasdias.nibble.repositories.UserRepository;
 import com.lucasdias.nibble.services.llm.LlmService;
@@ -23,6 +27,7 @@ public class TopicService {
     private final UserRepository userRepository;
     private final LlmService llmService;
     private final TopicReaderService topicReaderService;
+    private final QuestionRepository questionRepository;
 
     public TopicEntity findOrGenerateTopic(Long userId, String title, String language, String apiKey) {
         UserEntity user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException());
@@ -55,5 +60,15 @@ public class TopicService {
         } catch (DataIntegrityViolationException error) {
             return topicReaderService.findWithContent(user, title, language).orElseThrow(() -> error);
         }
+    }
+
+    public AnswerResponseDTO checkAnswer(Long userId, Long questionId, int option) {
+        QuestionEntity question = questionRepository
+                .findByIdAndTopicUserId(questionId, userId)
+                .orElseThrow(() -> new QuestionNotFoundException());
+
+        boolean correct = question.getCorrectOption() == option;
+
+        return new AnswerResponseDTO(correct, question.getCorrectOption(), question.getExplanation());
     }
 }

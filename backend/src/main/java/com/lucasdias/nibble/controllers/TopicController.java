@@ -1,6 +1,8 @@
 package com.lucasdias.nibble.controllers;
 
+import com.lucasdias.nibble.dtos.request.AnswerRequestDTO;
 import com.lucasdias.nibble.dtos.request.CreateTopicRequestDTO;
+import com.lucasdias.nibble.dtos.response.AnswerResponseDTO;
 import com.lucasdias.nibble.dtos.response.TopicResponseDTO;
 import com.lucasdias.nibble.services.topic.TopicService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,5 +34,18 @@ public class TopicController {
 
         return TopicResponseDTO.from(
                 topicService.findOrGenerateTopic(userId, request.title(), locale.toLanguageTag(), apiKey));
+    }
+
+    @PostMapping("/questions/{questionId}/answer")
+    @Operation(
+            summary = "Answer a question",
+            description =
+                    "Checks the chosen option. Returns whether it is correct, the right option and the explanation.")
+    public AnswerResponseDTO answer(
+            @AuthenticationPrincipal Long userId,
+            @PathVariable Long questionId,
+            @Valid @RequestBody AnswerRequestDTO request) {
+
+        return topicService.checkAnswer(userId, questionId, request.option());
     }
 }

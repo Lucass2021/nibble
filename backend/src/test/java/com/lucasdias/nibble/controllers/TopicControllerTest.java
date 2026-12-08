@@ -13,6 +13,7 @@ import com.lucasdias.nibble.entities.TopicEntity;
 import com.lucasdias.nibble.entities.UserEntity;
 import com.lucasdias.nibble.services.auth.JwtService;
 import com.lucasdias.nibble.services.topic.TopicService;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -57,6 +58,11 @@ class TopicControllerTest {
         when(jwtService.parseUserId(JWT)).thenReturn(1L);
 
         TopicEntity topic = new TopicEntity(new UserEntity(EMAIL), TITLE, LANGUAGE);
+        topic.addQuestion(
+                "What does val mean?",
+                List.of("Mutable", "Read-only", "Static", "Lazy"),
+                1,
+                "val cannot be reassigned.");
 
         when(topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY)).thenReturn(topic);
 
@@ -67,7 +73,10 @@ class TopicControllerTest {
                         .content("""
                                 { "title": "%s" }
                                 """.formatted(TITLE)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.questions[0].statement").value("What does val mean?"))
+                .andExpect(jsonPath("$.questions[0].correctOption").doesNotExist())
+                .andExpect(jsonPath("$.questions[0].explanation").doesNotExist());
 
         verify(topicService).findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY);
     }

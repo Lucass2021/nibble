@@ -7,10 +7,13 @@ import static org.mockito.Mockito.*;
 import com.lucasdias.nibble.dtos.llm.GeneratedCardDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedQuestionDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedTopicDTO;
+import com.lucasdias.nibble.dtos.response.AnswerResponseDTO;
 import com.lucasdias.nibble.entities.QuestionEntity;
 import com.lucasdias.nibble.entities.TopicEntity;
 import com.lucasdias.nibble.entities.UserEntity;
+import com.lucasdias.nibble.exceptions.QuestionNotFoundException;
 import com.lucasdias.nibble.exceptions.UserNotFoundException;
+import com.lucasdias.nibble.repositories.QuestionRepository;
 import com.lucasdias.nibble.repositories.TopicRepository;
 import com.lucasdias.nibble.repositories.UserRepository;
 import com.lucasdias.nibble.services.llm.LlmService;
@@ -41,11 +44,14 @@ class TopicServiceTest {
     @Mock
     private LlmService llmService;
 
-    @InjectMocks
-    private TopicService topicService;
-
     @Mock
     private TopicReaderService topicReaderService;
+
+    @Mock
+    private QuestionRepository questionRepository;
+
+    @InjectMocks
+    private TopicService topicService;
 
     private UserEntity user;
 
@@ -123,5 +129,48 @@ class TopicServiceTest {
         assertThrows(UserNotFoundException.class, () -> topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY));
 
         verify(llmService, never()).generate(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void checkAnswer_returnsCorrectWhenOptionMatches() {
+        QuestionEntity question = new QuestionEntity(
+                new TopicEntity(user, TITLE, LANGUAGE),
+                0,
+                "Which keyword declares a read-only variable?",
+                "val cannot be reassigned.",
+                0,
+                List.of(CORRECT_ANSWER, "var", "let", "const"));
+
+        when(questionRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.of(question));
+
+        AnswerResponseDTO result = topicService.checkAnswer(1L, 7L, 0);
+
+        assertTrue(result.correct());
+    }
+
+    @Test
+    void checkAnswer_returnsWrongWithRightOptionAndExplanation() {
+        QuestionEntity question = new QuestionEntity(
+                new TopicEntity(user, TITLE, LANGUAGE),
+                0,
+                "Which keyword declares a read-only variable?",
+                "val cannot be reassigned.",
+                0,
+                List.of(CORRECT_ANSWER, "var", "let", "const"));
+
+        when(questionRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.of(question));
+
+        AnswerResponseDTO result = topicService.checkAnswer(1L, 7L, 2);
+
+        assertFalse(result.correct());
+        assertEquals(0, result.correctOption());
+        assertEquals("val cannot be reassigned.", result.explanation());
+    }
+
+    @Test
+    void checkAnswer_throwsWhenQuestionIsNotFromUser() {
+        when(questionRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.empty());
+
+        assertThrows(QuestionNotFoundException.class, () -> topicService.checkAnswer(1L, 7L, 0));
     }
 }
