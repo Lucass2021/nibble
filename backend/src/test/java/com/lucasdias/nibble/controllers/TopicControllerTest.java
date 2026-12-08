@@ -133,4 +133,31 @@ class TopicControllerTest {
 
         verify(topicService).findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY);
     }
+
+    @Test
+    void answer_returns401WithoutJwt() throws Exception {
+        mockMvc.perform(post("/questions/7/answer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "option": 0 }
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        verify(topicService, never()).checkAnswer(anyLong(), anyLong(), anyInt());
+    }
+
+    @Test
+    void answer_returns400WhenOptionIsOutOfRange() throws Exception {
+        when(jwtService.parseUserId(JWT)).thenReturn(1L);
+
+        mockMvc.perform(post("/questions/7/answer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + JWT)
+                        .content("""
+                                { "option": 7 }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verify(topicService, never()).checkAnswer(anyLong(), anyLong(), anyInt());
+    }
 }
