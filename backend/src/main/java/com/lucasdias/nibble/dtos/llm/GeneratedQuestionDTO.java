@@ -10,6 +10,7 @@ public record GeneratedQuestionDTO(
         List<String> options,
 
         @Min(0) @Max(OPTION_COUNT - 1) int correctOption,
+
         @NotBlank String explanation) {
     public static final int OPTION_COUNT = 4;
 }

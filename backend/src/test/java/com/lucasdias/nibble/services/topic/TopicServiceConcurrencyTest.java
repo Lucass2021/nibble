@@ -12,11 +12,7 @@ import com.lucasdias.nibble.entities.UserEntity;
 import com.lucasdias.nibble.repositories.UserRepository;
 import com.lucasdias.nibble.services.llm.LlmService;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -50,7 +46,8 @@ class TopicServiceConcurrencyTest {
                         "Which keyword declares a read-only variable?",
                         List.of("val", "var", "let", "const"),
                         0,
-                        "val cannot be reassigned.")));
+                        "val cannot be reassigned.")),
+                List.of());
 
         CountDownLatch bothInsideLlm = new CountDownLatch(2);
 

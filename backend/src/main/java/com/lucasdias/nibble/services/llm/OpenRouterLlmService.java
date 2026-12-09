@@ -1,12 +1,7 @@
 package com.lucasdias.nibble.services.llm;
 
 import com.lucasdias.nibble.configs.OpenRouterProperties;
-import com.lucasdias.nibble.dtos.llm.GeneratedQuestionDTO;
-import com.lucasdias.nibble.dtos.llm.GeneratedTopicDTO;
-import com.lucasdias.nibble.dtos.llm.OpenRouterMessageDTO;
-import com.lucasdias.nibble.dtos.llm.OpenRouterRequestDTO;
-import com.lucasdias.nibble.dtos.llm.OpenRouterResponseDTO;
-import com.lucasdias.nibble.dtos.llm.ResponseFormatDTO;
+import com.lucasdias.nibble.dtos.llm.*;
 import com.lucasdias.nibble.exceptions.InvalidLlmKeyException;
 import com.lucasdias.nibble.exceptions.LlmResponseException;
 import com.lucasdias.nibble.exceptions.LlmUnavailableException;
@@ -64,18 +59,24 @@ public class OpenRouterLlmService implements LlmService {
                       "correctOption": 0,
                       "explanation": "..."
                     }
+                  ],
+                  "trueFalse": [
+                    {"statement": "...", "answer": true, "explanation": "..."}
                   ]
                 }
                 Rules:
                 - %d cards, each content with at most 3 short sentences.
                 - %d questions, each with exactly %d options.
                 - correctOption is the index of the right option, starting at 0.
-                - explanation says in one sentence why that option is right.
+                - %d trueFalse statements. answer is true if the statement is correct, false if it is not.
+                - Mix true and false answers. Never make all of them true.
+                - explanation says in one sentence why the answer is right.
                 - Write every title, content, statement, option and explanation in this language: %s.
                 """.formatted(
                         GeneratedTopicDTO.CARD_COUNT,
                         GeneratedTopicDTO.QUESTION_COUNT,
                         GeneratedQuestionDTO.OPTION_COUNT,
+                        GeneratedTopicDTO.TRUE_FALSE_COUNT,
                         language);
 
         OpenRouterMessageDTO systemMessage = new OpenRouterMessageDTO("system", systemPrompt);

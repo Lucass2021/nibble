@@ -3,6 +3,7 @@ package com.lucasdias.nibble.services.topic;
 import com.lucasdias.nibble.dtos.llm.GeneratedCardDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedQuestionDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedTopicDTO;
+import com.lucasdias.nibble.dtos.llm.GeneratedTrueFalseDTO;
 import com.lucasdias.nibble.dtos.response.AnswerResponseDTO;
 import com.lucasdias.nibble.entities.PostEntity;
 import com.lucasdias.nibble.entities.TopicEntity;
@@ -61,6 +62,16 @@ public class TopicService {
                     question.explanation());
         }
 
+        for (GeneratedTrueFalseDTO trueFalse : generatedTopic.trueFalse()) {
+            int correctOption = trueFalse.answer() ? 0 : 1;
+
+            topic.addPost(
+                    PostEntity.Type.TRUE_FALSE,
+                    Map.of("statement", trueFalse.statement()),
+                    Map.of("option", correctOption),
+                    trueFalse.explanation());
+        }
+
         try {
             return topicRepository.save(topic);
         } catch (DataIntegrityViolationException error) {
@@ -72,7 +83,7 @@ public class TopicService {
         PostEntity post =
                 postRepository.findByIdAndTopicUserId(postId, userId).orElseThrow(() -> new PostNotFoundException());
 
-        if (post.getType() != PostEntity.Type.MULTIPLE_CHOICE) {
+        if (post.getType() != PostEntity.Type.MULTIPLE_CHOICE && post.getType() != PostEntity.Type.TRUE_FALSE) {
             throw new PostNotFoundException();
         }
 

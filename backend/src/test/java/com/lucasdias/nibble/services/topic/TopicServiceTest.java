@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import com.lucasdias.nibble.dtos.llm.GeneratedCardDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedQuestionDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedTopicDTO;
+import com.lucasdias.nibble.dtos.llm.GeneratedTrueFalseDTO;
 import com.lucasdias.nibble.dtos.response.AnswerResponseDTO;
 import com.lucasdias.nibble.entities.PostEntity;
 import com.lucasdias.nibble.entities.TopicEntity;
@@ -86,14 +87,15 @@ class TopicServiceTest {
                         "Which keyword declares a read-only variable?",
                         List.of(CORRECT_ANSWER, "var", "let", "const"),
                         0,
-                        "val cannot be reassigned.")));
+                        "val cannot be reassigned.")),
+                List.of(new GeneratedTrueFalseDTO("val can be reassigned.", false, "val is read-only.")));
 
         when(llmService.generate(TITLE, LANGUAGE, API_KEY)).thenReturn(generatedTopic);
         when(topicRepository.save(any(TopicEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         TopicEntity result = topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY);
 
-        assertEquals(2, result.getPosts().size());
+        assertEquals(3, result.getPosts().size());
         assertEquals(PostEntity.Type.CONCEPT, result.getPosts().get(0).getType());
 
         PostEntity question = result.getPosts().get(1);
@@ -103,6 +105,10 @@ class TopicServiceTest {
         List<String> options = (List<String>) question.getContent().get("options");
         int correctOption = (Integer) question.getAnswer().get("option");
         assertEquals(CORRECT_ANSWER, options.get(correctOption));
+
+        PostEntity trueFalse = result.getPosts().get(2);
+        assertEquals(PostEntity.Type.TRUE_FALSE, trueFalse.getType());
+        assertEquals(1, trueFalse.getAnswer().get("option"));
     }
 
     @Test
@@ -118,7 +124,8 @@ class TopicServiceTest {
                         "Which keyword declares a read-only variable?",
                         List.of(CORRECT_ANSWER, "var", "let", "const"),
                         0,
-                        "val cannot be reassigned.")));
+                        "val cannot be reassigned.")),
+                List.of());
 
         when(llmService.generate(TITLE, LANGUAGE, API_KEY)).thenReturn(generatedTopic);
         when(topicRepository.save(any(TopicEntity.class))).thenThrow(new DataIntegrityViolationException("duplicate"));
@@ -171,6 +178,15 @@ class TopicServiceTest {
         when(postRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.of(post(PostEntity.Type.CONCEPT)));
 
         assertThrows(PostNotFoundException.class, () -> topicService.checkAnswer(1L, 7L, 0));
+    }
+
+    @Test
+    void checkAnswer_acceptsTrueFalse() {
+        when(postRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.of(post(PostEntity.Type.TRUE_FALSE)));
+
+        AnswerResponseDTO result = topicService.checkAnswer(1L, 7L, 0);
+
+        assertTrue(result.correct());
     }
 
     private PostEntity post(PostEntity.Type type) {

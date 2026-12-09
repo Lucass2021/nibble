@@ -9,7 +9,12 @@ public record GeneratedTopicDTO(
         @NotNull @Size(min = CARD_COUNT, max = CARD_COUNT) List<@Valid GeneratedCardDTO> cards,
 
         @NotNull @Size(min = QUESTION_COUNT, max = QUESTION_COUNT)
-        List<@Valid GeneratedQuestionDTO> questions) {
+        List<@Valid GeneratedQuestionDTO> questions,
+
+        @NotNull @Size(min = TRUE_FALSE_COUNT, max = TRUE_FALSE_COUNT)
+        List<@Valid GeneratedTrueFalseDTO> trueFalse) {
+
     public static final int CARD_COUNT = 5;
     public static final int QUESTION_COUNT = 3;
+    public static final int TRUE_FALSE_COUNT = 2;
 }
