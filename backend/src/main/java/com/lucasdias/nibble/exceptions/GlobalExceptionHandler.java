@@ -92,10 +92,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler(QuestionNotFoundException.class)
-    public ProblemDetail handleQuestionNotFound(QuestionNotFoundException error) {
+    @ExceptionHandler(PostNotFoundException.class)
+    public ProblemDetail handlePostNotFound(PostNotFoundException error) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, error.getMessage());
-        problem.setProperty("code", "QUESTION_NOT_FOUND");
+        problem.setProperty("code", "POST_NOT_FOUND");
         return problem;
     }
 }

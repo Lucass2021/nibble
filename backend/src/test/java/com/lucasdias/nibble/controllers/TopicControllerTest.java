@@ -9,11 +9,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.lucasdias.nibble.configs.LocaleConfig;
 import com.lucasdias.nibble.configs.SecurityConfig;
 import com.lucasdias.nibble.dtos.request.CreateTopicRequestDTO;
+import com.lucasdias.nibble.entities.PostEntity;
 import com.lucasdias.nibble.entities.TopicEntity;
 import com.lucasdias.nibble.entities.UserEntity;
 import com.lucasdias.nibble.services.auth.JwtService;
 import com.lucasdias.nibble.services.topic.TopicService;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -58,10 +60,14 @@ class TopicControllerTest {
         when(jwtService.parseUserId(JWT)).thenReturn(1L);
 
         TopicEntity topic = new TopicEntity(new UserEntity(EMAIL), TITLE, LANGUAGE);
-        topic.addQuestion(
-                "What does val mean?",
-                List.of("Mutable", "Read-only", "Static", "Lazy"),
-                1,
+        topic.addPost(
+                PostEntity.Type.MULTIPLE_CHOICE,
+                Map.of(
+                        "statement",
+                        "What does val mean?",
+                        "options",
+                        List.of("Mutable", "Read-only", "Static", "Lazy")),
+                Map.of("option", 1),
                 "val cannot be reassigned.");
 
         when(topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY)).thenReturn(topic);
@@ -74,9 +80,10 @@ class TopicControllerTest {
                                 { "title": "%s" }
                                 """.formatted(TITLE)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.questions[0].statement").value("What does val mean?"))
-                .andExpect(jsonPath("$.questions[0].correctOption").doesNotExist())
-                .andExpect(jsonPath("$.questions[0].explanation").doesNotExist());
+                .andExpect(jsonPath("$.posts[0].type").value("MULTIPLE_CHOICE"))
+                .andExpect(jsonPath("$.posts[0].content.statement").value("What does val mean?"))
+                .andExpect(jsonPath("$.posts[0].answer").doesNotExist())
+                .andExpect(jsonPath("$.posts[0].explanation").doesNotExist());
 
         verify(topicService).findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY);
     }
@@ -136,7 +143,7 @@ class TopicControllerTest {
 
     @Test
     void answer_returns401WithoutJwt() throws Exception {
-        mockMvc.perform(post("/questions/7/answer")
+        mockMvc.perform(post("/posts/7/answer")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "option": 0 }
@@ -150,7 +157,7 @@ class TopicControllerTest {
     void answer_returns400WhenOptionIsOutOfRange() throws Exception {
         when(jwtService.parseUserId(JWT)).thenReturn(1L);
 
-        mockMvc.perform(post("/questions/7/answer")
+        mockMvc.perform(post("/posts/7/answer")
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + JWT)
                         .content("""

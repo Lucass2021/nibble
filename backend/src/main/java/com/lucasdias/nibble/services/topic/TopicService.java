@@ -4,18 +4,19 @@ import com.lucasdias.nibble.dtos.llm.GeneratedCardDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedQuestionDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedTopicDTO;
 import com.lucasdias.nibble.dtos.response.AnswerResponseDTO;
-import com.lucasdias.nibble.entities.QuestionEntity;
+import com.lucasdias.nibble.entities.PostEntity;
 import com.lucasdias.nibble.entities.TopicEntity;
 import com.lucasdias.nibble.entities.UserEntity;
-import com.lucasdias.nibble.exceptions.QuestionNotFoundException;
+import com.lucasdias.nibble.exceptions.PostNotFoundException;
 import com.lucasdias.nibble.exceptions.UserNotFoundException;
-import com.lucasdias.nibble.repositories.QuestionRepository;
+import com.lucasdias.nibble.repositories.PostRepository;
 import com.lucasdias.nibble.repositories.TopicRepository;
 import com.lucasdias.nibble.repositories.UserRepository;
 import com.lucasdias.nibble.services.llm.LlmService;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -27,7 +28,7 @@ public class TopicService {
     private final UserRepository userRepository;
     private final LlmService llmService;
     private final TopicReaderService topicReaderService;
-    private final QuestionRepository questionRepository;
+    private final PostRepository postRepository;
 
     public TopicEntity findOrGenerateTopic(Long userId, String title, String language, String apiKey) {
         UserEntity user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException());
@@ -42,7 +43,8 @@ public class TopicService {
         TopicEntity topic = new TopicEntity(user, title, language);
 
         for (GeneratedCardDTO card : generatedTopic.cards()) {
-            topic.addCard(card.title(), card.content());
+            topic.addPost(
+                    PostEntity.Type.CONCEPT, Map.of("title", card.title(), "content", card.content()), null, null);
         }
 
         for (GeneratedQuestionDTO question : generatedTopic.questions()) {
@@ -52,7 +54,11 @@ public class TopicService {
 
             int correctIndex = shuffledOptions.indexOf(correctAnswer);
 
-            topic.addQuestion(question.statement(), shuffledOptions, correctIndex, question.explanation());
+            topic.addPost(
+                    PostEntity.Type.MULTIPLE_CHOICE,
+                    Map.of("statement", question.statement(), "options", shuffledOptions),
+                    Map.of("option", correctIndex),
+                    question.explanation());
         }
 
         try {
@@ -62,13 +68,17 @@ public class TopicService {
         }
     }
 
-    public AnswerResponseDTO checkAnswer(Long userId, Long questionId, int option) {
-        QuestionEntity question = questionRepository
-                .findByIdAndTopicUserId(questionId, userId)
-                .orElseThrow(() -> new QuestionNotFoundException());
+    public AnswerResponseDTO checkAnswer(Long userId, Long postId, int option) {
+        PostEntity post =
+                postRepository.findByIdAndTopicUserId(postId, userId).orElseThrow(() -> new PostNotFoundException());
 
-        boolean correct = question.getCorrectOption() == option;
+        if (post.getType() != PostEntity.Type.MULTIPLE_CHOICE) {
+            throw new PostNotFoundException();
+        }
 
-        return new AnswerResponseDTO(correct, question.getCorrectOption(), question.getExplanation());
+        int correctOption = (Integer) post.getAnswer().get("option");
+        boolean correct = correctOption == option;
+
+        return new AnswerResponseDTO(correct, correctOption, post.getExplanation());
     }
 }

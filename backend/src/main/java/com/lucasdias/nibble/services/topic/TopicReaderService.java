@@ -19,8 +19,7 @@ public class TopicReaderService {
         Optional<TopicEntity> topic = topicRepository.findByUserAndTitleIgnoreCaseAndLanguage(user, title, language);
 
         topic.ifPresent(found -> {
-            Hibernate.initialize(found.getCards());
-            Hibernate.initialize(found.getQuestions());
+            Hibernate.initialize(found.getPosts());
         });
 
         return topic;

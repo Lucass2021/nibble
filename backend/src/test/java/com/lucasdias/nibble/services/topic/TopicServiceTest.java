@@ -8,16 +8,17 @@ import com.lucasdias.nibble.dtos.llm.GeneratedCardDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedQuestionDTO;
 import com.lucasdias.nibble.dtos.llm.GeneratedTopicDTO;
 import com.lucasdias.nibble.dtos.response.AnswerResponseDTO;
-import com.lucasdias.nibble.entities.QuestionEntity;
+import com.lucasdias.nibble.entities.PostEntity;
 import com.lucasdias.nibble.entities.TopicEntity;
 import com.lucasdias.nibble.entities.UserEntity;
-import com.lucasdias.nibble.exceptions.QuestionNotFoundException;
+import com.lucasdias.nibble.exceptions.PostNotFoundException;
 import com.lucasdias.nibble.exceptions.UserNotFoundException;
-import com.lucasdias.nibble.repositories.QuestionRepository;
+import com.lucasdias.nibble.repositories.PostRepository;
 import com.lucasdias.nibble.repositories.TopicRepository;
 import com.lucasdias.nibble.repositories.UserRepository;
 import com.lucasdias.nibble.services.llm.LlmService;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,7 +49,7 @@ class TopicServiceTest {
     private TopicReaderService topicReaderService;
 
     @Mock
-    private QuestionRepository questionRepository;
+    private PostRepository postRepository;
 
     @InjectMocks
     private TopicService topicService;
@@ -92,11 +93,16 @@ class TopicServiceTest {
 
         TopicEntity result = topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY);
 
-        assertEquals(1, result.getCards().size());
-        assertEquals(1, result.getQuestions().size());
+        assertEquals(2, result.getPosts().size());
+        assertEquals(PostEntity.Type.CONCEPT, result.getPosts().get(0).getType());
 
-        QuestionEntity question = result.getQuestions().get(0);
-        assertEquals(CORRECT_ANSWER, question.getOptions().get(question.getCorrectOption()));
+        PostEntity question = result.getPosts().get(1);
+        assertEquals(PostEntity.Type.MULTIPLE_CHOICE, question.getType());
+        assertEquals(1, question.getPosition());
+
+        List<String> options = (List<String>) question.getContent().get("options");
+        int correctOption = (Integer) question.getAnswer().get("option");
+        assertEquals(CORRECT_ANSWER, options.get(correctOption));
     }
 
     @Test
@@ -133,15 +139,8 @@ class TopicServiceTest {
 
     @Test
     void checkAnswer_returnsCorrectWhenOptionMatches() {
-        QuestionEntity question = new QuestionEntity(
-                new TopicEntity(user, TITLE, LANGUAGE),
-                0,
-                "Which keyword declares a read-only variable?",
-                "val cannot be reassigned.",
-                0,
-                List.of(CORRECT_ANSWER, "var", "let", "const"));
-
-        when(questionRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.of(question));
+        when(postRepository.findByIdAndTopicUserId(7L, 1L))
+                .thenReturn(Optional.of(post(PostEntity.Type.MULTIPLE_CHOICE)));
 
         AnswerResponseDTO result = topicService.checkAnswer(1L, 7L, 0);
 
@@ -150,15 +149,8 @@ class TopicServiceTest {
 
     @Test
     void checkAnswer_returnsWrongWithRightOptionAndExplanation() {
-        QuestionEntity question = new QuestionEntity(
-                new TopicEntity(user, TITLE, LANGUAGE),
-                0,
-                "Which keyword declares a read-only variable?",
-                "val cannot be reassigned.",
-                0,
-                List.of(CORRECT_ANSWER, "var", "let", "const"));
-
-        when(questionRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.of(question));
+        when(postRepository.findByIdAndTopicUserId(7L, 1L))
+                .thenReturn(Optional.of(post(PostEntity.Type.MULTIPLE_CHOICE)));
 
         AnswerResponseDTO result = topicService.checkAnswer(1L, 7L, 2);
 
@@ -168,9 +160,30 @@ class TopicServiceTest {
     }
 
     @Test
-    void checkAnswer_throwsWhenQuestionIsNotFromUser() {
-        when(questionRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.empty());
+    void checkAnswer_throwsWhenPostIsNotFromUser() {
+        when(postRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.empty());
 
-        assertThrows(QuestionNotFoundException.class, () -> topicService.checkAnswer(1L, 7L, 0));
+        assertThrows(PostNotFoundException.class, () -> topicService.checkAnswer(1L, 7L, 0));
+    }
+
+    @Test
+    void checkAnswer_throwsWhenPostIsNotAQuestion() {
+        when(postRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.of(post(PostEntity.Type.CONCEPT)));
+
+        assertThrows(PostNotFoundException.class, () -> topicService.checkAnswer(1L, 7L, 0));
+    }
+
+    private PostEntity post(PostEntity.Type type) {
+        return new PostEntity(
+                new TopicEntity(user, TITLE, LANGUAGE),
+                0,
+                type,
+                Map.of(
+                        "statement",
+                        "Which keyword declares a read-only variable?",
+                        "options",
+                        List.of(CORRECT_ANSWER, "var", "let", "const")),
+                Map.of("option", 0),
+                "val cannot be reassigned.");
     }
 }

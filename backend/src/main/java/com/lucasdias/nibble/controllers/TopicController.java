@@ -36,16 +36,16 @@ public class TopicController {
                 topicService.findOrGenerateTopic(userId, request.title(), locale.toLanguageTag(), apiKey));
     }
 
-    @PostMapping("/questions/{questionId}/answer")
+    @PostMapping("/posts/{postId}/answer")
     @Operation(
-            summary = "Answer a question",
+            summary = "Answer a post",
             description =
                     "Checks the chosen option. Returns whether it is correct, the right option and the explanation.")
     public AnswerResponseDTO answer(
             @AuthenticationPrincipal Long userId,
-            @PathVariable Long questionId,
+            @PathVariable Long postId,
             @Valid @RequestBody AnswerRequestDTO request) {
 
-        return topicService.checkAnswer(userId, questionId, request.option());
+        return topicService.checkAnswer(userId, postId, request.option());
     }
 }

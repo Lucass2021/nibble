@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -34,11 +35,7 @@ public class TopicEntity {
 
     @OneToMany(mappedBy = "topic", cascade = CascadeType.ALL)
     @OrderBy("position")
-    private List<CardEntity> cards = new ArrayList<>();
-
-    @OneToMany(mappedBy = "topic", cascade = CascadeType.ALL)
-    @OrderBy("position")
-    private List<QuestionEntity> questions = new ArrayList<>();
+    private List<PostEntity> posts = new ArrayList<>();
 
     public TopicEntity(UserEntity user, String title, String language) {
         this.user = user;
@@ -46,14 +43,9 @@ public class TopicEntity {
         this.language = language;
     }
 
-    public void addCard(String title, String content) {
-        CardEntity card = new CardEntity(this, title, cards.size(), content);
-        cards.add(card);
-    }
-
-    public void addQuestion(String statement, List<String> options, int correctOption, String explanation) {
-        QuestionEntity question =
-                new QuestionEntity(this, questions.size(), statement, explanation, correctOption, options);
-        questions.add(question);
+    public void addPost(
+            PostEntity.Type type, Map<String, Object> content, Map<String, Object> answer, String explanation) {
+        PostEntity post = new PostEntity(this, posts.size(), type, content, answer, explanation);
+        posts.add(post);
     }
 }
