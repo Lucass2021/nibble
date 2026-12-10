@@ -4,10 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-import com.lucasdias.nibble.dtos.llm.GeneratedCardDTO;
-import com.lucasdias.nibble.dtos.llm.GeneratedQuestionDTO;
-import com.lucasdias.nibble.dtos.llm.GeneratedTopicDTO;
-import com.lucasdias.nibble.dtos.llm.GeneratedTrueFalseDTO;
+import com.lucasdias.nibble.dtos.llm.*;
 import com.lucasdias.nibble.dtos.response.AnswerResponseDTO;
 import com.lucasdias.nibble.entities.PostEntity;
 import com.lucasdias.nibble.entities.TopicEntity;
@@ -88,14 +85,15 @@ class TopicServiceTest {
                         List.of(CORRECT_ANSWER, "var", "let", "const"),
                         0,
                         "val cannot be reassigned.")),
-                List.of(new GeneratedTrueFalseDTO("val can be reassigned.", false, "val is read-only.")));
+                List.of(new GeneratedTrueFalseDTO("val can be reassigned.", false, "val is read-only.")),
+                List.of(new GeneratedFlashcardDTO("val", "A variable that cannot be reassigned.")));
 
         when(llmService.generate(TITLE, LANGUAGE, API_KEY)).thenReturn(generatedTopic);
         when(topicRepository.save(any(TopicEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         TopicEntity result = topicService.findOrGenerateTopic(1L, TITLE, LANGUAGE, API_KEY);
 
-        assertEquals(3, result.getPosts().size());
+        assertEquals(4, result.getPosts().size());
         assertEquals(PostEntity.Type.CONCEPT, result.getPosts().get(0).getType());
 
         PostEntity question = result.getPosts().get(1);
@@ -109,6 +107,11 @@ class TopicServiceTest {
         PostEntity trueFalse = result.getPosts().get(2);
         assertEquals(PostEntity.Type.TRUE_FALSE, trueFalse.getType());
         assertEquals(1, trueFalse.getAnswer().get("option"));
+
+        PostEntity flashcard = result.getPosts().get(3);
+        assertEquals(PostEntity.Type.FLASHCARD, flashcard.getType());
+        assertEquals("val", flashcard.getContent().get("front"));
+        assertNull(flashcard.getAnswer());
     }
 
     @Test
@@ -125,6 +128,7 @@ class TopicServiceTest {
                         List.of(CORRECT_ANSWER, "var", "let", "const"),
                         0,
                         "val cannot be reassigned.")),
+                List.of(),
                 List.of());
 
         when(llmService.generate(TITLE, LANGUAGE, API_KEY)).thenReturn(generatedTopic);
@@ -187,6 +191,13 @@ class TopicServiceTest {
         AnswerResponseDTO result = topicService.checkAnswer(1L, 7L, 0);
 
         assertTrue(result.correct());
+    }
+
+    @Test
+    void checkAnswer_throwsWhenPostIsFlashcard() {
+        when(postRepository.findByIdAndTopicUserId(7L, 1L)).thenReturn(Optional.of(post(PostEntity.Type.FLASHCARD)));
+
+        assertThrows(PostNotFoundException.class, () -> topicService.checkAnswer(1L, 7L, 0));
     }
 
     private PostEntity post(PostEntity.Type type) {

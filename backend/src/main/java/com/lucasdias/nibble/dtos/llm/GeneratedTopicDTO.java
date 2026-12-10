@@ -12,9 +12,12 @@ public record GeneratedTopicDTO(
         List<@Valid GeneratedQuestionDTO> questions,
 
         @NotNull @Size(min = TRUE_FALSE_COUNT, max = TRUE_FALSE_COUNT)
-        List<@Valid GeneratedTrueFalseDTO> trueFalse) {
+        List<@Valid GeneratedTrueFalseDTO> trueFalse,
 
+        @NotNull @Size(min = FLASHCARD_COUNT, max = FLASHCARD_COUNT)
+        List<@Valid GeneratedFlashcardDTO> flashcards) {
     public static final int CARD_COUNT = 5;
     public static final int QUESTION_COUNT = 3;
     public static final int TRUE_FALSE_COUNT = 2;
+    public static final int FLASHCARD_COUNT = 2;
 }

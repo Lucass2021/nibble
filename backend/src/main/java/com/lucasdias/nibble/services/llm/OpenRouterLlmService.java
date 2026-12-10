@@ -62,6 +62,9 @@ public class OpenRouterLlmService implements LlmService {
                   ],
                   "trueFalse": [
                     {"statement": "...", "answer": true, "explanation": "..."}
+                  ],
+                  "flashcards": [
+                    {"front": "...", "back": "..."}
                   ]
                 }
                 Rules:
@@ -70,13 +73,15 @@ public class OpenRouterLlmService implements LlmService {
                 - correctOption is the index of the right option, starting at 0.
                 - %d trueFalse statements. answer is true if the statement is correct, false if it is not.
                 - Mix true and false answers. Never make all of them true.
+                - %d flashcards. front is a term or a short question; back answers it in at most 2 short sentences.
                 - explanation says in one sentence why the answer is right.
-                - Write every title, content, statement, option and explanation in this language: %s.
+                - Write every title, content, front, back, statement, option and explanation in this language: %s.
                 """.formatted(
                         GeneratedTopicDTO.CARD_COUNT,
                         GeneratedTopicDTO.QUESTION_COUNT,
                         GeneratedQuestionDTO.OPTION_COUNT,
                         GeneratedTopicDTO.TRUE_FALSE_COUNT,
+                        GeneratedTopicDTO.FLASHCARD_COUNT,
                         language);
 
         OpenRouterMessageDTO systemMessage = new OpenRouterMessageDTO("system", systemPrompt);

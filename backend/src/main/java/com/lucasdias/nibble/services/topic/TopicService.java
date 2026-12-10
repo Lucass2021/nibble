@@ -1,9 +1,6 @@
 package com.lucasdias.nibble.services.topic;
 
-import com.lucasdias.nibble.dtos.llm.GeneratedCardDTO;
-import com.lucasdias.nibble.dtos.llm.GeneratedQuestionDTO;
-import com.lucasdias.nibble.dtos.llm.GeneratedTopicDTO;
-import com.lucasdias.nibble.dtos.llm.GeneratedTrueFalseDTO;
+import com.lucasdias.nibble.dtos.llm.*;
 import com.lucasdias.nibble.dtos.response.AnswerResponseDTO;
 import com.lucasdias.nibble.entities.PostEntity;
 import com.lucasdias.nibble.entities.TopicEntity;
@@ -70,6 +67,14 @@ public class TopicService {
                     Map.of("statement", trueFalse.statement()),
                     Map.of("option", correctOption),
                     trueFalse.explanation());
+        }
+
+        for (GeneratedFlashcardDTO flashcard : generatedTopic.flashcards()) {
+            topic.addPost(
+                    PostEntity.Type.FLASHCARD,
+                    Map.of("front", flashcard.front(), "back", flashcard.back()),
+                    null,
+                    null);
         }
 
         try {

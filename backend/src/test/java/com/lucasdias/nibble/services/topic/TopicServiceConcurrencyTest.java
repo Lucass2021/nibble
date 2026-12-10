@@ -47,6 +47,7 @@ class TopicServiceConcurrencyTest {
                         List.of("val", "var", "let", "const"),
                         0,
                         "val cannot be reassigned.")),
+                List.of(),
                 List.of());
 
         CountDownLatch bothInsideLlm = new CountDownLatch(2);
